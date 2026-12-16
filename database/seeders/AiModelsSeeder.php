@@ -102,13 +102,21 @@ class AiModelsSeeder extends Seeder
             'output_price' => 14.00, // USD por 1M tokens
         ]);
         
-        // GPT-5-Mini-2025-08-07
-        // Usado en: Herramienta2Controller (creatividad, estrategia, ideas contenido)
+        // GPT-5-Mini-2025-08-07 (apagado Dec 11, 2026 — reemplazo: gpt-6.1-terra)
         $this->createTextModel($provider, [
             'name' => 'gpt-5-mini-2025-08-07',
             'slug' => 'gpt-5-mini-2025-08-07',
             'input_price' => 0.25,  // USD por 1M tokens
             'output_price' => 2.00,  // USD por 1M tokens
+        ]);
+
+        // GPT-6.1 Terra
+        // Usado en: Herramienta2Controller (creatividad, estrategia, ideas), PromptGenerator
+        $this->createTextModel($provider, [
+            'name' => 'gpt-6.1-terra',
+            'slug' => 'gpt-6.1-terra',
+            'input_price' => 1.00,  // USD por 1M tokens
+            'output_price' => 5.00,  // USD por 1M tokens
         ]);
         
         // ============================================
@@ -189,7 +197,6 @@ class AiModelsSeeder extends Seeder
     private function createAnthropicModels($provider): void
     {
         // Claude Sonnet 4 (20250514)
-        // Usado en: Herramienta2Controller (Genesis, Construcción Escenario)
         $this->createTextModel($provider, [
             'name' => 'claude-sonnet-4-20250514',
             'slug' => 'claude-sonnet-4-20250514',
@@ -197,14 +204,24 @@ class AiModelsSeeder extends Seeder
             'output_price' => 15.00, // USD por 1M tokens
         ]);
         // Claude Sonnet 4.5 (20250929)
-        // Usado en: Herramienta2Controller (Genesis, Construcción Escenario), Chat
+        // Usado en: Chat (legacy)
         // Disponible hasta: 29 de septiembre de 2026
         $this->createTextModel($provider, [
             'name' => 'claude-sonnet-4-5-20250929',
             'slug' => 'claude-sonnet-4-5-20250929',
             'input_price' => 3.00,  // USD por 1M tokens
             'output_price' => 15.00, // USD por 1M tokens
-            'available_until' => '2026-09-29', // No antes del 29 de septiembre de 2026
+            'available_until' => '2026-09-29',
+        ]);
+        // Claude Sonnet 5.5
+        // Usado en: Herramienta2Controller (Genesis, Construcción Escenario)
+        // Nota: no acepta temperature/top_p/top_k; usa output_config.effort
+        $this->createTextModel($provider, [
+            'name' => 'claude-sonnet-5-5',
+            'slug' => 'claude-sonnet-5-5',
+            'input_price' => 2.00,  // USD por 1M tokens
+            'output_price' => 10.00, // USD por 1M tokens
+            'available_until' => '2027-09-28',
         ]);
 
         // Claude Haiku 4.5 (20251001)

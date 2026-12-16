@@ -9,6 +9,7 @@ use App\Models\Generated;
 use App\Services\OpenAiService;
 use App\Supports\ContentCategory;
 use App\Supports\CostCalculationService;
+use App\Supports\InlinePrompt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
@@ -124,15 +125,10 @@ class AsistenteCreativoController extends Controller
                 'is_default' => empty($selectedCategories)
             ]);
     
-            // Configuración del chat-prompt (el modelo se define en el ChatPrompt del dashboard de OpenAI)
+            // Prompt inline (Saved Prompts deprecados); modelo explícito para Responses API
             $options = [
-                'prompt' => [
-                    'id' => 'pmpt_68dafbf1014c8195a6f3afca452f954103267248dc0692ae',
-                    'variables' => [
-                        'asistentecreativoprompt' => $asistenteCreativoPrompt,
-                        'filegenerated' => $fileGenerated
-                    ]
-                ],
+                'model' => self::MODEL_ASISTENTE_CREATIVO,
+                'input' => InlinePrompt::asistenteCreativoInput($asistenteCreativoPrompt, $fileGenerated),
                 'tools' => [
                     [
                         'type' => 'file_search',

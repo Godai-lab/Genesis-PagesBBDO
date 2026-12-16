@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Generated;
 use App\Services\PerplexityService;
 use App\Supports\CostCalculationService;
+use App\Supports\InlinePrompt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -816,20 +817,11 @@ try {
                     ['type' => 'code_interpreter', 'container' => ['type' => 'auto']],
                 ];
 
-            // Configurar opciones para deep research síncrono
+            // Prompt inline (Saved Prompts deprecados)
             $options = [
                 'model' => $modelo,
-                'prompt' => [
-                    'id' => 'pmpt_68b07ba5195c81969950997c6f9f2b6a01ab0e16c989050b',
-                    'version' => '4',
-                    'variables' => [
-                        'country' => $country,
-                        'brand' => $brand,
-                        'instruccion' => $instruccion
-                    ]
-                ],
-                'background' => true, // Ejecutar en background y esperar hasta completar
-                // 'max_tool_calls' => 1,
+                'input' => InlinePrompt::investigacionInput($country, $brand, $instruccion),
+                'background' => true,
                 'tools' => $tools,
             ];
 

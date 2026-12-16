@@ -9,6 +9,7 @@ use App\Models\Generated;
 use App\Services\OpenAiService;
 use App\Supports\ContentCategory;
 use App\Supports\CostCalculationService;
+use App\Supports\InlinePrompt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
@@ -24,8 +25,7 @@ class AsistenteSocialMediaController extends Controller
     /** Nombre de la herramienta para logging */
     protected string $toolName = 'Asistente Social Media';
     
-    // Modelo utilizado (para registro de uso)
-    // Este modelo NO se envía al ChatPrompt, solo se usa para trackUsage
+    // Modelo explícito para Responses API (Saved Prompts deprecados)
     private const MODEL_ASISTENTE_SOCIAL_MEDIA = 'gpt-5.1-2025-11-13';
     
     public function index()
@@ -101,15 +101,10 @@ class AsistenteSocialMediaController extends Controller
             $vectorIds[] = 'vs_69cb42cda0b08191b54417701027fcd6';
         }
 
-        // Configuración del chat-prompt (el modelo se define en el ChatPrompt del dashboard de OpenAI)
+        // Prompt inline (Saved Prompts deprecados); modelo explícito para Responses API
         $options = [
-            'prompt' => [
-                'id' => 'pmpt_68dc24dc86e881948f48e2696b51af2c03832040671c2ddf',
-                'variables' => [
-                    'asistentesocialmediaprompt' => $asistenteSocialMediaPrompt,
-                    'filegenerated' => $fileGenerated
-                ]
-            ],
+            'model' => self::MODEL_ASISTENTE_SOCIAL_MEDIA,
+            'input' => InlinePrompt::asistenteSocialMediaInput($asistenteSocialMediaPrompt, $fileGenerated),
             'tools' => [
                 [
                     'type' => 'file_search',
