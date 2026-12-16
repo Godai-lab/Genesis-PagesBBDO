@@ -5,6 +5,7 @@ namespace App\Livewire\Generador\Herramientas;
 use App\Http\Traits\ValidatesCreditLimit;
 use App\Models\Generated;
 use App\Services\OpenAiService;
+use App\Supports\InlinePrompt;
 use Livewire\Attributes\Validate;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Generador de Prompts con IA
  *
- * Usa OpenAI Chat-Prompt (Responses API) con opción de incluir documentos Genesis como contexto.
+ * Usa OpenAI Responses API con prompt inline y opción de incluir documentos Genesis como contexto.
  */
 class PromptGenerator extends Component
 {
@@ -38,9 +39,8 @@ class PromptGenerator extends Component
 
     public ?array $documentoInfo = null;
 
-    private string $chatPromptId = 'pmpt_69554d05263481908663c1ba3d95b26f0f1f0e6e1e403384';
-
-    private string $model = 'gpt-5-mini-2025-08-07';
+    /** Modelo de OpenAI (Saved Prompts deprecados → prompt inline) */
+    private string $model = 'gpt-6.1-terra';
 
     public function mount(): void
     {
@@ -227,7 +227,7 @@ class PromptGenerator extends Component
 
     private function generarPromptConOpenAI(string $promptCompleto, ?string $documento): void
     {
-        Log::info('🎨 Iniciando generación con OpenAI Chat-Prompt', [
+        Log::info('🎨 Iniciando generación con OpenAI Responses', [
             'prompt' => !empty($promptCompleto) ? substr($promptCompleto, 0, 50) . '...' : 'Vacío',
             'hasDocumento' => !is_null($documento),
         ]);
@@ -267,19 +267,14 @@ class PromptGenerator extends Component
             }
 
             $options = [
-                'prompt' => [
-                    'id' => $this->chatPromptId,
-                    'variables' => [
-                        'userinput' => $promptFinal,
-                    ],
-                ],
+                'model' => $this->model,
+                'input' => InlinePrompt::promptGeneratorInput($promptFinal),
                 'tools' => [],
                 'background' => false,
             ];
 
             Log::info('📤 Enviando request a OpenAI', [
                 'model' => $this->model,
-                'promptId' => $this->chatPromptId,
                 'modo' => $modo,
             ]);
 
@@ -359,7 +354,7 @@ class PromptGenerator extends Component
                     prompt: !empty(trim($this->promptText)) ? $this->promptText : 'Solo documento Genesis',
                     generatedPrompt: $textoGenerado,
                     documento: $this->documentoSeleccionado,
-                    model: 'OpenAI Chat-Prompt (' . $this->model . ')',
+                    model: 'OpenAI (' . $this->model . ')',
                     date: now()->toIso8601String()
                 );
 

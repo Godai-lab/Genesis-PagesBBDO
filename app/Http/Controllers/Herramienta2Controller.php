@@ -13,6 +13,7 @@ use App\Services\OpenAiService;
 use App\Services\PerplexityService;
 use App\Services\ProcessFileContentService;
 use App\Supports\CostCalculationService;
+use App\Supports\Herramienta2PromptBuilder;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -26,15 +27,14 @@ class Herramienta2Controller extends Controller
     
     protected string $toolName = 'Herramienta 2 - Genesis';
     
-    // Modelos utilizados por cada funcionalidad (para registro de uso)
-    // Estos modelos NO se envían al ChatPrompt, solo se usan para trackUsageIfAvailable
-    private const MODEL_GENESIS = 'claude-sonnet-4-5-20250929';
-    private const MODEL_CONSTRUCCION_ESCENARIO = 'claude-sonnet-4-5-20250929';
+    // Modelos utilizados por cada funcionalidad (Responses API con prompt inline)
+    private const MODEL_GENESIS = 'claude-sonnet-5-5';
+    private const MODEL_CONSTRUCCION_ESCENARIO = 'claude-sonnet-5-5';
     private const MODEL_VALIDAR_CONCEPTO = 'gpt-5.2-2025-12-11';
     private const MODEL_MEJORAR_CONCEPTO = 'gpt-5.2-2025-12-11';
-    private const MODEL_CREATIVIDAD = 'gpt-5-mini-2025-08-07';
-    private const MODEL_ESTRATEGIA = 'gpt-5-mini-2025-08-07';
-    private const MODEL_IDEAS_CONTENIDO = 'gpt-5-mini-2025-08-07';
+    private const MODEL_CREATIVIDAD = 'gpt-6.1-terra';
+    private const MODEL_ESTRATEGIA = 'gpt-6.1-terra';
+    private const MODEL_IDEAS_CONTENIDO = 'gpt-6.1-terra';
     private const MODEL_INSIGHT = 'sonar-reasoning-pro';
     private const MODEL_INSIGHT2 = 'sonar-reasoning-pro';
     
@@ -1224,20 +1224,20 @@ public function validarconcepto(Request $request){
             $this->validateCreditLimit($accountId);
 
             $options = [
-                'prompt' => [
-                    'id' => 'pmpt_68a2319d991c8190a4152ca9c8ae51e705034b13c3fd9d8e',
-                    'variables' => [
-                        "concepto" => $concepto,
-                        "marca" => $metadataBrief['name'],
-                        "categoria" => $concepto_categoria,
-                        "pais" => $metadataBrief['country'],   
-                        "periodo" => $concepto_periodo_campania
-                    ]
+                'model' => self::MODEL_VALIDAR_CONCEPTO,
+                'input' => Herramienta2PromptBuilder::validarConceptoInput(
+                    $concepto,
+                    $metadataBrief['name'],
+                    $concepto_categoria,
+                    $metadataBrief['country'],
+                    $concepto_periodo_campania
+                ),
+                'tools' => [
+                    ['type' => 'web_search'],
                 ],
-                'background' => true
+                'background' => true,
             ];
 
-            // Llamar al nuevo endpoint de deep research
             $response = OpenAiService::createModelResponse($options);
 
             // $response = ['data' => ['id' => 'resp_68b9a8201b3481958d94f473015b20080df8ba61e105eceb']];
@@ -1466,17 +1466,11 @@ public function mejorarConcepto(Request $request){
         $this->validateCreditLimit($accountId);
 
         $options = [
-            'prompt' => [
-                'id' => 'pmpt_68cc1dd185588193a98bf0d237f72c0206d213a923b14fc6',
-                'variables' => [
-                    "creatividad" => $creatividad,
-                    "concepto_validado" => $validarConcepto,
-                ]
-            ],
-            'background' => true
+            'model' => self::MODEL_MEJORAR_CONCEPTO,
+            'input' => Herramienta2PromptBuilder::mejorarConceptoInput($creatividad, $validarConcepto),
+            'background' => true,
         ];
 
-        // Llamar al nuevo endpoint de deep research
         $response = OpenAiService::createModelResponse($options);
 
         if (isset($response['error'])) {
@@ -3029,27 +3023,23 @@ public function generarCreatividad($Tipodecampaña, $objective, $genesiscompleto
         if ($category === null || strtolower($category) === 'otra') {
             $vectorIds = [$vectorIdOtra];
         } else {
-            $vectorEntry = $categoryVectorStores[$category] ?? $categoryVectorStores['default'];
+            $vectorEntry = $categoryVectorStores[$category] ?? $categoryVectorStores['Otra'];
             $vectorIds = is_array($vectorEntry) ? $vectorEntry : [$vectorEntry];
         }
 
-        // Opciones para el chat-prompt (el modelo se define en el ChatPrompt del dashboard de OpenAI)
         $options = [
-            'prompt' => [
-                'id' => 'pmpt_68c9cde4f2ac8196b3a33b12c74e47790435d1a45d459271',
-                
-                'variables' => [
-                    'tipo_campania' => $Tipodecampaña,
-                    'objetivo' => $objective,
-                    'genesis' => $genesiscompleto,
-                    'brief' => $brief
-                ]
-            ],
+            'model' => self::MODEL_CREATIVIDAD,
+            'input' => Herramienta2PromptBuilder::creatividadInput(
+                $Tipodecampaña,
+                $objective,
+                $genesiscompleto,
+                $brief
+            ),
             'tools' => [
                 [
                     'type' => 'file_search',
-                    'vector_store_ids' => $vectorIds
-                ]
+                    'vector_store_ids' => $vectorIds,
+                ],
             ],
             'background' => true,
         ];
@@ -3209,23 +3199,20 @@ public function generarEstrategia($Tipodecampaña, $objective, $genesiscompleto,
             return ['success' => false, 'error' => "No se encontró vector_store para el país: $country"];
         }
 
-        // Opciones para la API (el modelo se define en el ChatPrompt del dashboard de OpenAI)
         $options = [
-            'prompt' => [
-                'id' => 'pmpt_68c3468147e48193ab09564bc856756905b09529b9ba957c',
-                'variables' => [
-                    'tipo_campania' => $Tipodecampaña,
-                    'pais' => $country,
-                    'objetivo' => $objective,
-                    'brief' => $brief,
-                    'genesis' => $genesiscompleto
-                ]
-            ],
+            'model' => self::MODEL_ESTRATEGIA,
+            'input' => Herramienta2PromptBuilder::estrategiaInput(
+                $Tipodecampaña,
+                $country,
+                $objective,
+                $brief,
+                $genesiscompleto
+            ),
             'tools' => [
                 [
                     'type' => 'file_search',
-                    'vector_store_ids' => [$vectorId]
-                ]
+                    'vector_store_ids' => [$vectorId],
+                ],
             ],
             'background' => true,
         ];
@@ -3373,25 +3360,21 @@ public function generarIdeasContenido($Tipodecampaña, $objective, $genesiscompl
     try {
         ini_set('max_execution_time', 600);
         Log::info('Iniciando contenido ideas con');
-        // Opciones para el chat-prompt (el modelo se define en el ChatPrompt del dashboard de OpenAI)
         $options = [
-            'prompt' => [
-                'id' => 'pmpt_68cad29e51848196846bfe853574f0590b7a0c62264f6ee6',
-               
-                'variables' => [
-                    'brief' => $brief,
-                    'objetivo' => $objective,
-                    'genesis' => $genesiscompleto,
-                    'tipo_campania' => $Tipodecampaña,
-                    'estrategia' => $estrategia,
-                    'creatividad' => $creatividad
-                ]
-            ],
+            'model' => self::MODEL_IDEAS_CONTENIDO,
+            'input' => Herramienta2PromptBuilder::ideasContenidoInput(
+                $Tipodecampaña,
+                $objective,
+                $genesiscompleto,
+                $brief,
+                $creatividad,
+                $estrategia
+            ),
             'tools' => [
                 [
                     'type' => 'file_search',
-                    'vector_store_ids' => ['vs_69cb42cda0b08191b54417701027fcd6']
-                ]
+                    'vector_store_ids' => ['vs_69cb42cda0b08191b54417701027fcd6'],
+                ],
             ],
             'background' => true,
         ];

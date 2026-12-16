@@ -6,6 +6,7 @@ use App\Http\Traits\ValidatesCreditLimit;
 use App\Models\Account;
 use App\Models\Generated;
 use App\Supports\CostCalculationService;
+use App\Supports\Herramienta2PromptBuilder;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,10 @@ class ValidarConceptoController extends Controller
     use ValidatesCreditLimit;
     
     protected string $toolName = 'Validar Concepto';
+
+    // Modelo explícito para Responses API (Saved Prompts deprecados)
+    private const MODEL_VALIDAR_CONCEPTO = 'gpt-5.2-2025-12-11';
+    private const MODEL_MEJORAR_CONCEPTO = 'gpt-5.2-2025-12-11';
     /**
      * Método auxiliar para registrar el uso de tokens de OpenAI
      * 
@@ -205,22 +210,23 @@ class ValidarConceptoController extends Controller
             $metadata = $generated->metadata ? json_decode($generated->metadata, true) : [];
             
             $options = [
-                'prompt' => [
-                    'id' => 'pmpt_68a2319d991c8190a4152ca9c8ae51e705034b13c3fd9d8e',
-                    'variables' => [
-                        "concepto" => $concepto_concepto,
-                        "marca" => $concepto_nombre_marca,
-                        "categoria" => $concepto_categoria,
-                        "pais" => $concepto_pais,   
-                        "periodo" => $concepto_periodo_campania
-                    ]
+                'model' => self::MODEL_VALIDAR_CONCEPTO,
+                'input' => Herramienta2PromptBuilder::validarConceptoInput(
+                    $concepto_concepto,
+                    $concepto_nombre_marca,
+                    $concepto_categoria,
+                    $concepto_pais,
+                    $concepto_periodo_campania
+                ),
+                'tools' => [
+                    ['type' => 'web_search'],
                 ],
-                'background' => true
+                'background' => true,
             ];
 
             Log::info('🤖 Llamando a OpenAiService::createModelResponse', [
                 'id_generated' => $generated->id,
-                'prompt_id' => $options['prompt']['id']
+                'model' => self::MODEL_VALIDAR_CONCEPTO
             ]);
 
             $response = \App\Services\OpenAiService::createModelResponse($options);
@@ -398,22 +404,23 @@ class ValidarConceptoController extends Controller
             $metadata = $generated->metadata ? json_decode($generated->metadata, true) : [];
             
             $options = [
-                'prompt' => [
-                    'id' => 'pmpt_68a2319d991c8190a4152ca9c8ae51e705034b13c3fd9d8e',
-                    'variables' => [
-                        "concepto" => $concepto_concepto,
-                        "marca" => $concepto_nombre_marca,
-                        "categoria" => $concepto_categoria,
-                        "pais" => $concepto_pais,   
-                        "periodo" => $concepto_periodo_campania
-                    ]
+                'model' => self::MODEL_VALIDAR_CONCEPTO,
+                'input' => Herramienta2PromptBuilder::validarConceptoInput(
+                    $concepto_concepto,
+                    $concepto_nombre_marca,
+                    $concepto_categoria,
+                    $concepto_pais,
+                    $concepto_periodo_campania
+                ),
+                'tools' => [
+                    ['type' => 'web_search'],
                 ],
-                'background' => true
+                'background' => true,
             ];
 
             Log::info('🤖 Llamando a OpenAiService::createModelResponse (Genesis)', [
                 'id_generated' => $generated->id,
-                'prompt_id' => $options['prompt']['id']
+                'model' => self::MODEL_VALIDAR_CONCEPTO
             ]);
 
             $response = \App\Services\OpenAiService::createModelResponse($options);
@@ -555,7 +562,7 @@ class ValidarConceptoController extends Controller
                     
                     $this->trackUsageIfAvailable(
                         $generated->account_id,
-                        'gpt-5', // Modelo usado por OpenAI (puede variar según configuración)
+                        self::MODEL_VALIDAR_CONCEPTO,
                         $response['data']['usage'],
                         'get_concepto'
                     );
@@ -789,22 +796,16 @@ class ValidarConceptoController extends Controller
             ]);
         
             $options = [
-                'prompt' => [
-                    'id' => 'pmpt_68cc1dd185588193a98bf0d237f72c0206d213a923b14fc6',
-                    'variables' => [
-                        "creatividad" => $creatividad,
-                        "concepto_validado" => $validarConcepto,
-                    ]
-                ],
-                'background' => true
+                'model' => self::MODEL_MEJORAR_CONCEPTO,
+                'input' => Herramienta2PromptBuilder::mejorarConceptoInput($creatividad, $validarConcepto),
+                'background' => true,
             ];
         
             Log::info('🤖 Llamando a OpenAiService::createModelResponse (Mejorar Concepto)', [
                 'id_generated' => $id_generated,
-                'prompt_id' => $options['prompt']['id']
+                'model' => self::MODEL_MEJORAR_CONCEPTO
             ]);
         
-            // Llamar al nuevo endpoint de deep research
             $response = \App\Services\OpenAiService::createModelResponse($options);
         
             if (isset($response['error'])) {
