@@ -52,7 +52,7 @@ class PerplexityService
             if(!isset($response_data['error'])){
                 if (isset($response_data['choices'])) {
                     $choices = $response_data['choices'][0]['message']['content'];
-                    $citations = $response_data['citations'];
+                    $citations = $response_data['citations'] ?? [];
                     $result = array('data' => $choices, 'citations' => $citations);
                     if (isset($response_data['usage'])) {
                         $result['usage'] = $response_data['usage'];
